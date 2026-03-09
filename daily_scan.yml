@@ -1,0 +1,38 @@
+# .github/workflows/daily_scan.yml
+#
+# Runs scanner.py automatically after US market close.
+# Schedule: 06:00 JST = 21:00 ET (Mon–Fri)
+# Cost: $0 (GitHub Actions free tier: 2,000 min/month)
+
+name: Daily Quant Scan
+
+on:
+  schedule:
+    # Cron is UTC. 21:00 ET = 02:00 UTC next day (EDT) / 03:00 UTC (EST)
+    # Run at 02:15 UTC Mon–Fri to catch both EDT and EST safely
+    - cron: "15 2 * * 2-6"   # Tue–Sat UTC = Mon–Fri ET
+  workflow_dispatch:           # Manual trigger from GitHub UI
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run scanner
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          LINE_CHANNEL_TOKEN: ${{ secrets.LINE_CHANNEL_TOKEN }}
+          LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
+        run: python scanner.py
